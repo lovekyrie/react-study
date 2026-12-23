@@ -1,4 +1,4 @@
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 
 interface SearchResult {
   id: number
@@ -32,14 +32,21 @@ export function AsyncSearchDemo() {
   const [results, setResults] = useState<SearchResult[]>(USERS)
   const [lastQuery, setLastQuery] = useState('all')
   const [isPending, startTransition] = useTransition()
+  const latestRequestRef = useRef(0)
 
   const handleSearch = (value: string) => {
+    const requestId = ++latestRequestRef.current
     setQuery(value)
 
     startTransition(async () => {
       const nextResults = await searchUsers(value)
-      setResults(nextResults)
-      setLastQuery(value.trim() || 'all')
+      if (requestId !== latestRequestRef.current)
+        return
+
+      startTransition(() => {
+        setResults(nextResults)
+        setLastQuery(value.trim() || 'all')
+      })
     })
   }
 

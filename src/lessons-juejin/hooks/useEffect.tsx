@@ -12,13 +12,17 @@ async function fetchData() {
 export function App() {
   const [num, setNum] = useState(0)
   useEffect(() => {
-    console.log('useEffect')
+    let ignore = false
     fetchData().then((data) => {
-      setNum(data)
+      if (!ignore)
+        setNum(data)
     })
-  })
-  // useEffect的第二个参数:
-  // 这个数组叫做依赖数组，react 是根据它有没有变来决定是否执行 effect 函数的，如果没传则每次都执行。
+    return () => {
+      ignore = true
+    }
+  }, [])
+  // 空依赖数组让 Effect 跟随挂载执行；StrictMode 开发环境会额外执行一次设置与清理。
+  // 清理函数避免前一次请求写回状态。
   return <div onClick={() => setNum(prev => prev + 1)} className="text-2xl font-bold cursor-pointer">num: {num}</div>
 }
 
