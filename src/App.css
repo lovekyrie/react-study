@@ -753,6 +753,10 @@
   box-shadow: 0 0 10px rgba(93, 158, 255, 0.8);
 }
 
+.lesson-link.is-completed:not(.is-active)::after {
+  background: var(--green);
+}
+
 .lesson-number {
   width: 27px;
   height: 27px;
@@ -906,13 +910,29 @@
   font-size: 1.65rem;
 }
 
+.completion-button {
+  width: fit-content;
+  border: 1px solid rgba(93, 158, 255, 0.5);
+  border-radius: 7px;
+  padding: 7px 10px;
+  color: var(--text);
+  background: rgba(93, 158, 255, 0.12);
+  cursor: pointer;
+}
+
+.completion-button:disabled {
+  border-color: var(--line);
+  color: var(--text-muted);
+  cursor: default;
+}
+
 .progress-track {
   height: 7px;
   background: rgba(137, 156, 182, 0.22);
 }
 
 .progress-value {
-  min-width: 8px;
+  min-width: 0;
   background: linear-gradient(90deg, #4d8ff5, #69a9ff);
 }
 

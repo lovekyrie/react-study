@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import reactLogo from './assets/react.svg'
 // Common Concepts
 import JsxDemo from './lessons-common/01-jsx/JsxDemo'
 
@@ -44,7 +45,6 @@ import { ThemeContainer } from './lessons-react19/05-use-context/ThemeCard'
 import { FocusDemo as React19FocusDemo } from './lessons-react19/06-ref-as-prop/FocusDemo'
 import { AsyncSearchDemo } from './lessons-react19/07-async-transitions/AsyncSearchDemo'
 import { React192Demo } from './lessons-react19/08-react19-2/React192Demo'
-import reactLogo from './assets/react.svg'
 import './App.css'
 
 type SectionId = 'common' | 'react16' | 'react19' | 'react192' | 'juejin'
@@ -173,9 +173,57 @@ const lessonIndex = sectionIds.flatMap(sectionId =>
   })),
 )
 
+const progressStorageKey = 'react-study:completed-lessons'
+
+function lessonKey(sectionId: SectionId, lessonId: number) {
+  return `${sectionId}/${lessonId}`
+}
+
+function readLessonLocation() {
+  const match = window.location.hash.match(/^#\/lesson\/([^/]+)\/(\d+)$/)
+  const entry = lessonIndex.find(item =>
+    item.sectionId === match?.[1] && item.lesson.id === Number(match?.[2]),
+  )
+
+  return entry
+    ? { sectionId: entry.sectionId, lessonId: entry.lesson.id }
+    : { sectionId: lessonIndex[0].sectionId, lessonId: lessonIndex[0].lesson.id }
+}
+
+function readCompletedLessons() {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(progressStorageKey) ?? '[]')
+    if (!Array.isArray(stored))
+      return [] as string[]
+
+    const validKeys = new Set(lessonIndex.map(item => lessonKey(item.sectionId, item.lesson.id)))
+    return [...new Set(stored.filter((key): key is string => typeof key === 'string' && validKeys.has(key)))]
+  }
+  catch {
+    return [] as string[]
+  }
+}
+
 function App() {
-  const [section, setSection] = useState<SectionId>('common')
-  const [currentLesson, setCurrentLesson] = useState(1)
+  const [location, setLocation] = useState(readLessonLocation)
+  const [completedLessons, setCompletedLessons] = useState(readCompletedLessons)
+  const section = location.sectionId
+  const currentLesson = location.lessonId
+
+  useEffect(() => {
+    const syncLocation = () => setLocation(readLessonLocation())
+    window.addEventListener('hashchange', syncLocation)
+    return () => window.removeEventListener('hashchange', syncLocation)
+  }, [])
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(progressStorageKey, JSON.stringify(completedLessons))
+    }
+    catch {
+      // Navigation still works when browser storage is unavailable.
+    }
+  }, [completedLessons])
 
   const activeSection = sections[section]
   const activeLesson = activeSection.lessons.find(lesson => lesson.id === currentLesson)
@@ -187,18 +235,23 @@ function App() {
     0,
   )
   const activeNumber = activeIndex + 1
-  const progress = Math.round((activeNumber / lessonIndex.length) * 100)
+  const currentKey = lessonKey(section, activeLesson.id)
+  const isCompleted = completedLessons.includes(currentKey)
+  const progress = Math.round((completedLessons.length / lessonIndex.length) * 100)
   const previousLesson = lessonIndex[activeIndex - 1]
   const nextLesson = lessonIndex[activeIndex + 1]
 
-  const selectSection = (nextSection: SectionId) => {
-    setSection(nextSection)
-    setCurrentLesson(1)
+  const selectLesson = (nextSection: SectionId, lessonId: number) => {
+    window.location.hash = `#/lesson/${nextSection}/${lessonId}`
+    setLocation({ sectionId: nextSection, lessonId })
   }
 
-  const selectLesson = (nextSection: SectionId, lessonId: number) => {
-    setSection(nextSection)
-    setCurrentLesson(lessonId)
+  const selectSection = (nextSection: SectionId) => {
+    selectLesson(nextSection, sections[nextSection].lessons[0].id)
+  }
+
+  const markCompleted = () => {
+    setCompletedLessons(previous => previous.includes(currentKey) ? previous : [...previous, currentKey])
   }
 
   return (
@@ -245,8 +298,8 @@ function App() {
                       <button
                         key={lesson.id}
                         type="button"
-                        onClick={() => setCurrentLesson(lesson.id)}
-                        className={`lesson-link ${currentLesson === lesson.id ? 'is-active' : ''}`}
+                        onClick={() => selectLesson(sectionId, lesson.id)}
+                        className={`lesson-link ${currentLesson === lesson.id ? 'is-active' : ''} ${completedLessons.includes(lessonKey(sectionId, lesson.id)) ? 'is-completed' : ''}`}
                         aria-current={currentLesson === lesson.id ? 'page' : undefined}
                       >
                         <span className="lesson-number">{String(lesson.id).padStart(2, '0')}</span>
@@ -294,11 +347,14 @@ function App() {
             <div className="progress-track">
               <div className="progress-value" style={{ width: `${progress}%` }} />
             </div>
+            <button type="button" className="completion-button" onClick={markCompleted} disabled={isCompleted}>
+              {isCompleted ? '本课已完成' : '标记本课完成'}
+            </button>
           </div>
         </header>
 
         <section className="study-body">
-          <main className="lesson-stage">
+          <main key={currentKey} className="lesson-stage">
             <div className="lesson-shell">
               {activeLesson?.component}
             </div>
@@ -320,7 +376,12 @@ function App() {
 
             <button
               type="button"
-              onClick={() => nextLesson && selectLesson(nextLesson.sectionId, nextLesson.lesson.id)}
+              onClick={() => {
+                if (nextLesson) {
+                  markCompleted()
+                  selectLesson(nextLesson.sectionId, nextLesson.lesson.id)
+                }
+              }}
               disabled={!nextLesson}
               className="control-button control-button-primary"
             >
