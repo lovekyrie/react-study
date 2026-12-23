@@ -9,6 +9,10 @@ corepack pnpm install
 corepack pnpm dev
 ```
 
+## 学习路线与进度
+
+具体练习任务见 [React 12 周实践路线](docs/learning/react-12-week-roadmap.md)。课程页使用 `#/lesson/<分区>/<课时编号>` 定位课时，点击“标记本课完成”或“下一课”会将完成进度保存在当前浏览器中。
+
 常用检查：
 
 ```bash
